@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Smart Beat Mapper - MP3 Beat Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --accent: #ec4899;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.05em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .upload-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            margin-bottom: 2rem;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: var(--primary);
+        }
+
+        .upload-card.collapsed {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            min-height: auto;
+        }
+
+        .upload-card.collapsed .upload-icon {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 0;
+        }
+
+        .upload-card.collapsed .upload-hint {
+            display: none;
+        }
+
+        .upload-card.collapsed .upload-text {
+            font-size: 1rem;
+            margin-bottom: 0;
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .toolbar-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            background: var(--surface);
+            padding: 0.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .toolbar-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 0.5rem;
+            border-right: 1px solid var(--border);
+            padding-right: 1rem;
+            margin-right: 0.5rem;
+        }
+
+        .toolbar-group:last-child {
+            border-right: none;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #results {
+            display: none;
+            /* Hidden by default */
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 0.5rem;
+        }
+
+        .results-table-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            max-height: 400px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .results-table-container.collapsed {
+            max-height: 0;
+            border: none;
+            margin-top: 0;
+        }
+
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .table-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            color: var(--text-main);
+        }
+
+        .table-title:hover {
+            color: var(--primary);
+        }
+
+        .chevron {
+            transition: transform 0.3s;
+            width: 20px;
+            height: 20px;
+        }
+
+        .chevron.rotated {
+            transform: rotate(-90deg);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--text-muted);
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(5px);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .download-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .visualizer-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            height: 250px;
+            /* Width will be set dynamically via JS */
+        }
+
+        canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        .playhead {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+            /* Let clicks pass through to canvas */
+            z-index: 10;
+        }
+
+        /* Stats grid styles remain, adding margin top to separate from waveform if moved */
+
+        /* Spinner */
+        .spinner {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--surface);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-message {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        audio {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>The Smart Beat Mapper</h1>
+            <p class="subtitle">將您的音樂轉化為精確的節拍時間表</p>
+        </header>
+
+        <div class="upload-card" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <div class="upload-text">點擊或拖放 MP3 檔案至此</div>
+            <div class="upload-hint">支援 MP3, WAV 等格式</div>
+            <input type="file" id="file-input" accept="audio/*">
+        </div>
+
+        <div id="loader" class="spinner"></div>
+        <div id="error" class="error-message"></div>
+
+        <div id="results">
+
+            <h3 style="margin-bottom: 0.5rem;">Waveform & Beat Visualization</h3>
+
+            <div class="toolbar-container">
+                <div class="toolbar-group">
+                    <button class="toolbar-btn active" onclick="setTool('default')" id="btn-default">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122">
+                            </path>
+                        </svg>
+                        選取/播放
+                    </button>
+                </div>
+                <div class="toolbar-group">
+                    <button class="toolbar-btn" onclick="setTool('edit_major')" id="btn-edit-major">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z">
+                            </path>
+                        </svg>
+                        Major Beat
+                    </button>
+                    <button class="toolbar-btn" onclick="setTool('edit_section')" id="btn-edit-section">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 21v-8a2 2 0 012-2h14a2 2 0 012 2v8M10 9H7v5a5 5 0 0010 0V9h-3m-9 8h10"></path>
+                        </svg>
+                        章節分割
+                    </button>
+                </div>
+                <div class="toolbar-group" style="border-right: none;">
+                    <button class="toolbar-btn" onclick="generateCSV()"
+                        style="color: var(--primary); border-color: var(--primary);">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-4 4m0 0l-4-4m4 4V4">
+                            </path>
+                        </svg>
+                        儲存 CSV
+                    </button>
+                    <button class="toolbar-btn" onclick="document.getElementById('csv-load-input').click()"
+                        style="color: var(--accent); border-color: var(--accent);">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        載入 CSV
+                    </button>
+                    <input type="file" id="csv-load-input" accept=".csv" style="display: none;">
+                </div>
+                <div
+                    style="margin-left: auto; display: flex; align-items: center; font-size: 0.9rem; color: var(--text-muted);">
+                    <span style="display:flex; align-items:center; gap:0.5rem;">
+                        <svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        雙擊 Beat 柱進行編輯
+                    </span>
+                </div>
+            </div>
+
+            <audio id="audio-player" controls></audio>
+
+            <div class="visualizer-container" id="visualizer-container">
+                <div class="canvas-wrapper" id="canvas-wrapper">
+                    <canvas id="waveform-canvas"></canvas>
+                    <div id="playhead" class="playhead" style="left: 0px; display: none;"></div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="bpm-display">--</div>
+                    <div class="stat-label">BPM (Beats Per Minute)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="beat-count-display">--</div>
+                    <div class="stat-label">總節拍數</div>
+                </div>
+            </div>
+
+            <div class="table-header-row">
+                <div class="table-title" onclick="toggleTable()">
+                    <svg id="table-chevron" class="chevron rotated" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                    <h3>Beat Time Table</h3>
+                </div>
+                <a href="#" onclick="generateCSV()" class="download-btn">
+                    <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    下載 CSV
+                </a>
+            </div>
+
+            <div class="results-table-container collapsed" id="beats-table-container">
+                <table id="beats-table">
+                    <thead>
+                        <tr>
+                            <th>Beat Index</th>
+                            <th>Timestamp</th>
+                            <th>Section</th>
+                            <th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+        const errorDiv = document.getElementById('error');
+        const bpmDisplay = document.getElementById('bpm-display');
+        const beatCountDisplay = document.getElementById('beat-count-display');
+        const tableBody = document.querySelector('#beats-table tbody');
+        const beatsTableContainer = document.getElementById('beats-table-container');
+        const tableChevron = document.getElementById('table-chevron');
+
+        const visualizerContainer = document.getElementById('visualizer-container');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const canvas = document.getElementById('waveform-canvas');
+        const ctx = canvas.getContext('2d');
+        const audioPlayer = document.getElementById('audio-player');
+        const playhead = document.getElementById('playhead');
+
+        const PIXELS_PER_SECOND = 50;
+
+        let currentTool = 'default'; // default, edit_major, edit_section
+        let globalBeats = []; // Store beats globally for editing
+        let globalDuration = 0;
+        let globalWaveform = [];
+        let globalFilename = 'beat_map';
+
+        // Drag and drop handling
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--primary)';
+        });
+
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border)';
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border)';
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // CSV Loading Logic
+        const csvLoadInput = document.getElementById('csv-load-input');
+        csvLoadInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const content = event.target.result;
+                        const lines = content.split('\n').map(l => l.trim()).filter(l => l);
+                        if (lines.length < 2) throw new Error('CSV 格式錯誤');
+
+                        // Parse header
+                        const header = lines[0].split(',');
+                        const findIdx = (name) => header.findIndex(h => h.trim().toLowerCase() === name.toLowerCase());
+
+                        const idxBeat = findIdx('beat_index');
+                        const idxTime = findIdx('timestamp');
+                        const idxSection = findIdx('section_id');
+                        const idxMajor = findIdx('is_downbeat');
+                        const idxEnergy = findIdx('energy');
+
+                        if (idxBeat === -1 || idxTime === -1) throw new Error('缺少必要欄位 (beat_index, timestamp)');
+
+                        const newBeats = lines.slice(1).map(line => {
+                            const cols = line.split(',');
+                            return {
+                                beat_index: parseInt(cols[idxBeat]),
+                                timestamp: parseFloat(cols[idxTime]),
+                                section_id: idxSection !== -1 ? parseInt(cols[idxSection]) : 1,
+                                is_downbeat: idxMajor !== -1 ? (cols[idxMajor].trim().toLowerCase() === 'true') : false,
+                                energy: idxEnergy !== -1 ? parseFloat(cols[idxEnergy]) : 0,
+                                is_section_start: false // Will be determined below
+                            };
+                        });
+
+                        // Re-determine is_section_start based on section_id changes
+                        let lastSid = -1;
+                        newBeats.forEach((b, i) => {
+                            if (b.section_id !== lastSid) {
+                                if (i > 0) b.is_section_start = true;
+                                lastSid = b.section_id;
+                            }
+                        });
+
+                        globalBeats = newBeats;
+                        beatCountDisplay.textContent = globalBeats.length;
+                        recalcSections();
+                        updateTable();
+                        drawVisualization();
+                        alert('CSV 載入成功！');
+                    } catch (err) {
+                        alert('載入 CSV 失敗: ' + err.message);
+                    }
+                    csvLoadInput.value = ''; // Reset
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        function setTool(tool) {
+            currentTool = tool;
+
+            // Update UI
+            document.querySelectorAll('.toolbar-btn').forEach(btn => btn.classList.remove('active'));
+            if (tool === 'default') document.getElementById('btn-default').classList.add('active');
+            if (tool === 'edit_major') document.getElementById('btn-edit-major').classList.add('active');
+            if (tool === 'edit_section') document.getElementById('btn-edit-section').classList.add('active');
+        }
+
+        function handleFile(file) {
+            results.style.display = 'none';
+            errorDiv.style.display = 'none';
+            loader.style.display = 'block';
+            playhead.style.display = 'none';
+            playhead.style.left = '0px';
+
+            dropZone.classList.remove('collapsed');
+
+            globalFilename = file.name.split('.')[0];
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/analyze', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error('Analysis failed');
+                    return response.json();
+                })
+                .then(data => {
+                    loader.style.display = 'none';
+                    displayResults(data);
+                })
+                .catch(err => {
+                    loader.style.display = 'none';
+                    errorDiv.textContent = '發生錯誤: ' + err.message;
+                    errorDiv.style.display = 'block';
+                });
+        }
+
+        function displayResults(data) {
+            bpmDisplay.textContent = Math.round(data.tempo);
+
+            // Initialize Beats data with extra props for editing
+            globalBeats = data.beats.map(b => ({
+                ...b,
+                is_section_start: false,
+                section_id: 1 // Default start
+            }));
+
+            // Initial calculation
+            recalcSections();
+
+            globalWaveform = data.waveform;
+            globalDuration = data.duration;
+            beatCountDisplay.textContent = globalBeats.length;
+
+            audioPlayer.src = data.audio_url;
+
+            updateTable();
+            drawVisualization();
+
+            playhead.style.display = 'block';
+            playhead.style.left = '0px';
+
+            dropZone.classList.add('collapsed');
+            results.style.display = 'block';
+            beatsTableContainer.classList.add('collapsed');
+            tableChevron.classList.add('rotated');
+        }
+
+        function recalcSections() {
+            let currentSection = 1;
+            globalBeats.forEach((b, i) => {
+                if (b.is_section_start) {
+                    if (i > 0) currentSection++;
+                }
+                b.section_id = currentSection;
+            });
+        }
+
+        function updateTable() {
+            tableBody.innerHTML = '';
+            // Limit to avoid locking browser if huge
+            globalBeats.forEach(beat => {
+                const tr = document.createElement('tr');
+                const beatType = beat.is_downbeat ? '<span style="color:var(--primary); font-weight:bold;">★ Major</span>' : '<span style="color:var(--text-muted);">Initial</span>';
+                const sectionBadge = `<span style="background:var(--surface); border:1px solid var(--border); padding:2px 6px; border-radius:4px; font-size:0.8rem;">CH ${beat.section_id}</span>`;
+
+                tr.innerHTML = `
+                    <td>${beat.beat_index}</td>
+                    <td>${beat.timestamp.toFixed(3)}</td>
+                    <td>${sectionBadge}</td>
+                    <td>${beatType}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function generateCSV() {
+            // Client-side CSV generation
+            const header = ['beat_index', 'timestamp', 'section_id', 'is_downbeat', 'energy'];
+            const rows = globalBeats.map(b => [
+                b.beat_index,
+                b.timestamp.toFixed(3),
+                b.section_id,
+                b.is_downbeat,
+                b.energy
+            ]);
+
+            const csvContent = [
+                header.join(','),
+                ...rows.map(row => row.join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `${globalFilename}_beats_edited.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function toggleTable() {
+            const isCollapsed = beatsTableContainer.classList.contains('collapsed');
+            if (isCollapsed) {
+                beatsTableContainer.classList.remove('collapsed');
+                tableChevron.classList.remove('rotated');
+            } else {
+                beatsTableContainer.classList.add('collapsed');
+                tableChevron.classList.add('rotated');
+            }
+        }
+
+        function drawVisualization() {
+            const width = Math.ceil(globalDuration * PIXELS_PER_SECOND);
+            const height = 250;
+            const waveformHeight = 150;
+            const beatsHeight = 100;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+
+            canvasWrapper.style.width = width + 'px';
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Draw Waveform
+            const centerY = waveformHeight / 2;
+            ctx.beginPath();
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 1;
+
+            const xStep = width / globalWaveform.length;
+
+            for (let i = 0; i < globalWaveform.length; i++) {
+                const x = i * xStep;
+                const amplitude = globalWaveform[i] * (waveformHeight / 2) * 0.9;
+                ctx.moveTo(x, centerY - amplitude);
+                ctx.lineTo(x, centerY + amplitude);
+            }
+            ctx.stroke();
+
+            // Separator line
+            ctx.beginPath();
+            ctx.strokeStyle = '#334155';
+            ctx.moveTo(0, waveformHeight);
+            ctx.lineTo(width, waveformHeight);
+            ctx.stroke();
+
+            // 2. Draw Beats
+            const beatYStart = waveformHeight;
+            const beatYEnd = height;
+
+            ctx.font = '10px Inter';
+            ctx.textAlign = 'center';
+
+            globalBeats.forEach(beat => {
+                const t = beat.timestamp;
+                const x = t * PIXELS_PER_SECOND;
+
+                let lineEndY = beatYEnd;
+
+                // Determine style based on beat type
+                if (beat.is_downbeat) {
+                    ctx.strokeStyle = '#f59e0b'; // Amber
+                    ctx.lineWidth = 3;
+                    ctx.fillStyle = '#f59e0b';
+                } else {
+                    ctx.strokeStyle = 'rgba(236, 72, 153, 0.4)'; // Pink
+                    ctx.lineWidth = 1;
+                    ctx.fillStyle = '#ec4899';
+                    lineEndY = beatYStart + (beatsHeight * 0.5);
+                }
+
+                // Beat Line
+                ctx.beginPath();
+                ctx.moveTo(x, beatYStart);
+                ctx.lineTo(x, lineEndY);
+                ctx.stroke();
+
+                // Section Marker (Blue/Cyan line at top)
+                if (beat.is_section_start) {
+                    ctx.fillStyle = '#06b6d4'; // Cyan-500
+                    ctx.fillRect(x - 1, 0, 3, height); // Full height distinct line
+
+                    // Label
+                    ctx.fillStyle = '#06b6d4';
+                    ctx.font = 'bold 12px Inter';
+                    ctx.fillText(`CH ${beat.section_id}`, x + 5, 20);
+                }
+
+                const density = width / globalBeats.length;
+
+                // Labels logic
+                ctx.fillStyle = beat.is_downbeat ? '#f59e0b' : '#ec4899';
+                if (beat.is_downbeat || density > 20) {
+                    const textY = beat.is_downbeat ? beatYEnd - 5 : lineEndY + 15;
+                    ctx.fillText(beat.beat_index, x, textY);
+                }
+            });
+
+            // Time ticks
+            ctx.fillStyle = '#94a3b8';
+            for (let s = 0; s < globalDuration; s++) {
+                const x = s * PIXELS_PER_SECOND;
+                ctx.fillRect(x, waveformHeight - 5, 1, 10);
+                if (s % 5 === 0) {
+                    ctx.fillText(s + 's', x + 2, waveformHeight - 8);
+                }
+            }
+        }
+
+        // Sync Playhead with Audio Functionality
+        function updatePlayhead() {
+            if (!audioPlayer.paused) {
+                const currentTime = audioPlayer.currentTime;
+                const x = currentTime * PIXELS_PER_SECOND;
+                playhead.style.left = x + 'px';
+
+                const containerWidth = visualizerContainer.clientWidth;
+                const scrollLeft = visualizerContainer.scrollLeft;
+
+                if (x - scrollLeft > containerWidth * 0.8) {
+                    visualizerContainer.scrollLeft = x - containerWidth * 0.5;
+                }
+
+                if (x < scrollLeft) {
+                    visualizerContainer.scrollLeft = x - containerWidth * 0.1;
+                }
+
+                requestAnimationFrame(updatePlayhead);
+            }
+        }
+
+        audioPlayer.addEventListener('play', () => {
+            requestAnimationFrame(updatePlayhead);
+        });
+
+        audioPlayer.addEventListener('timeupdate', () => {
+            const x = audioPlayer.currentTime * PIXELS_PER_SECOND;
+            playhead.style.left = x + 'px';
+        });
+
+        // Click on canvas/wrapper to seek
+        canvasWrapper.addEventListener('click', (e) => {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const time = x / PIXELS_PER_SECOND;
+
+            if (isFinite(time) && time >= 0 && time <= audioPlayer.duration) {
+                audioPlayer.currentTime = time;
+            }
+        });
+
+        // Double Click for Edit
+        canvasWrapper.addEventListener('dblclick', (e) => {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+
+            // Find closest beat
+            const TOLERANCE = 10;
+
+            let closestBeat = null;
+            let minDist = Infinity;
+
+            globalBeats.forEach(b => {
+                const bx = b.timestamp * PIXELS_PER_SECOND;
+                const dist = Math.abs(bx - x);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestBeat = b;
+                }
+            });
+
+            if (closestBeat && minDist <= TOLERANCE) {
+                // Perform Edit
+                if (currentTool === 'edit_major') {
+                    // Toggle Major
+                    closestBeat.is_downbeat = !closestBeat.is_downbeat;
+                    updateTable();
+                    drawVisualization();
+                } else if (currentTool === 'edit_section') {
+                    // Toggle Section Start
+                    closestBeat.is_section_start = !closestBeat.is_section_start;
+                    recalcSections();
+                    updateTable();
+                    drawVisualization();
+                }
+            }
+        });
+
+        // Spacebar to toggle playback
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.key === ' ') {
+                // Ignore if typing in an input
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+                e.preventDefault(); // Prevent scrolling
+
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                } else {
+                    audioPlayer.pause();
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
